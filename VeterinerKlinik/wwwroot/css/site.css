@@ -1,31 +1,81 @@
+:root {
+    --clinic-primary: #0f766e;
+    --clinic-primary-dark: #115e59;
+    --clinic-accent: #f0fdfa;
+}
+
 html {
-  font-size: 14px;
+    font-size: 14px;
+    position: relative;
+    min-height: 100%;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    html {
+        font-size: 15px;
+    }
 }
 
 body {
-  margin-bottom: 60px;
+    background-color: #f8fafc;
+    color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+main {
+    flex: 1 0 auto;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.navbar-clinic {
+    background-color: var(--clinic-primary);
+}
+
+.navbar-clinic .nav-link,
+.navbar-clinic .navbar-brand {
+    color: #ffffff;
+}
+
+.navbar-clinic .nav-link:hover,
+.navbar-clinic .nav-link:focus {
+    color: #ccfbf1;
+}
+
+.btn-clinic {
+    background-color: var(--clinic-primary);
+    border-color: var(--clinic-primary);
+    color: #ffffff;
+}
+
+.btn-clinic:hover {
+    background-color: var(--clinic-primary-dark);
+    border-color: var(--clinic-primary-dark);
+    color: #ffffff;
+}
+
+.hero-banner {
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+    color: #ffffff;
+    border-radius: 1rem;
+}
+
+.card-hover {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1.25rem rgba(15, 23, 42, 0.08);
+}
+
+.badge-clinic {
+    background-color: var(--clinic-accent);
+    color: var(--clinic-primary-dark);
+    border: 1px solid #99f6e4;
+}
+
+.footer-clinic {
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0;
 }

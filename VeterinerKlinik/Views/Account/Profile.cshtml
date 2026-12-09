@@ -1,0 +1,67 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <h1 class="h5 fw-bold mb-0"><i class="bi bi-person-badge me-2 text-success"></i>Hesap Bilgilerim</h1>
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Ad Soyad</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.FullName</dd>
+
+                    <dt class="col-sm-4 text-muted">E-posta</dt>
+                    <dd class="col-sm-8">@Model.Email</dd>
+
+                    <dt class="col-sm-4 text-muted">Sistem Rolü</dt>
+                    <dd class="col-sm-8">
+                        @foreach (var role in Model.Roles)
+                        {
+                            <span class="badge badge-clinic me-1">@role</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-key-fill me-2 text-success"></i>MCP Yapay Zekâ Bağlantı Anahtarı</h2>
+                <span class="badge bg-secondary">Bearer Token</span>
+            </div>
+            <div class="card-body p-4">
+                <p class="small text-muted">
+                    Bu anahtar, MCP istemcilerinin (ör. MCP Inspector veya yapay zekâ asistanı) yalnızca sizin hesabınıza ait evcil hayvan ve randevu verilerine güvenli şekilde erişmesi için kullanılır.
+                </p>
+
+                <div class="input-group mb-3">
+                    <input type="text" id="mcpKeyInput" class="form-control font-monospace" value="@Model.McpApiKey" readonly />
+                    <button class="btn btn-outline-secondary" type="button" onclick="copyMcpKey()">
+                        <i class="bi bi-clipboard me-1"></i>Kopyala
+                    </button>
+                </div>
+
+                <form asp-action="RegenerateMcpKey" method="post" onsubmit="return confirm('Mevcut MCP anahtarınız geçersiz hale gelecek. Yeni anahtar oluşturulsun mu?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-arrow-repeat me-1"></i>Anahtarı Yenile
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function copyMcpKey() {
+            const input = document.getElementById('mcpKeyInput');
+            navigator.clipboard.writeText(input.value).then(() => {
+                alert('MCP API anahtarı panoya kopyalandı.');
+            });
+        }
+    </script>
+}
