@@ -1,0 +1,44 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = "Veteriner Hekim Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-danger-subtle text-danger border-bottom py-3">
+                <h1 class="h5 fw-bold mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Hekim Silme Onayı</h1>
+            </div>
+            <div class="card-body p-4">
+                <p>Aşağıdaki veteriner hekim kaydını silmek istediğinize emin misiniz?</p>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-muted">Ad Soyad</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.FullName</dd>
+
+                    <dt class="col-sm-4 text-muted">Uzmanlık</dt>
+                    <dd class="col-sm-8">@Model.Specialty</dd>
+
+                    <dt class="col-sm-4 text-muted">Bağlı Hesap</dt>
+                    <dd class="col-sm-8">@(Model.User?.Email ?? "Yok")</dd>
+                </dl>
+
+                @if (Model.Appointments.Any())
+                {
+                    <div class="alert alert-warning small">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Bu hekime bağlı <strong>@Model.Appointments.Count</strong> adet randevu kaydı bulunduğu için silme işlemi engellenecektir.
+                    </div>
+                }
+
+                <form asp-action="Delete" method="post" class="d-flex justify-content-between">
+                    <input type="hidden" asp-for="Id" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    <button type="submit" class="btn btn-danger px-4" disabled="@(Model.Appointments.Any())">
+                        <i class="bi bi-trash me-1"></i>Evet, Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

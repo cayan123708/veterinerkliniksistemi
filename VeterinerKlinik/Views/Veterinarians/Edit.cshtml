@@ -1,0 +1,110 @@
+@model VeterinarianFormViewModel
+@{
+    ViewData["Title"] = "Veteriner Hekim Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <h1 class="h5 fw-bold mb-0"><i class="bi bi-pencil-square text-success me-2"></i>Veteriner Hekim Düzenle</h1>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post" novalidate>
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="All" class="alert alert-danger py-2 small" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")"></div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label fw-semibold"></label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Specialty" class="form-label fw-semibold"></label>
+                            <input asp-for="Specialty" class="form-control" />
+                            <span asp-validation-for="Specialty" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="UserId" class="form-label fw-semibold"></label>
+                        <select asp-for="UserId" asp-items="Model.AvailableUsers" class="form-select">
+                            <option value="">-- Bağlı kullanıcı hesabı yok --</option>
+                        </select>
+                        <span asp-validation-for="UserId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold d-block mb-2">Verebildiği Hizmetler</label>
+                        <div class="row g-2">
+                            @foreach (var service in Model.AvailableServices)
+                            {
+                                var isChecked = Model.SelectedServiceIds.Contains(service.Id);
+                                <div class="col-md-6">
+                                    <div class="form-check border rounded-3 p-2 ps-5 bg-white">
+                                        <input class="form-check-input" type="checkbox" name="SelectedServiceIds"
+                                               value="@service.Id" id="srv_@service.Id" checked="@isChecked" />
+                                        <label class="form-check-label w-100" for="srv_@service.Id">
+                                            <span class="fw-semibold">@service.Name</span>
+                                            <span class="text-muted small d-block">@service.DurationMinutes dk — @service.Price.ToString("N2") ₺</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="SelectedServiceIds" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold d-block mb-2">Haftalık Müsaitlik Saatleri</label>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 160px;">Gün</th>
+                                        <th style="width: 110px;" class="text-center">Çalışıyor</th>
+                                        <th>Başlangıç Saati</th>
+                                        <th>Bitiş Saati</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < Model.Availabilities.Count; i++)
+                                    {
+                                        <tr>
+                                            <td class="fw-semibold">
+                                                @Model.Availabilities[i].DayName
+                                                <input type="hidden" asp-for="Availabilities[i].DayOfWeek" />
+                                                <input type="hidden" asp-for="Availabilities[i].DayName" />
+                                            </td>
+                                            <td class="text-center">
+                                                <input asp-for="Availabilities[i].IsAvailable" class="form-check-input" />
+                                            </td>
+                                            <td>
+                                                <input asp-for="Availabilities[i].StartTime" type="time" asp-format="{0:hh\:mm}" class="form-control form-control-sm" />
+                                            </td>
+                                            <td>
+                                                <input asp-for="Availabilities[i].EndTime" type="time" asp-format="{0:hh\:mm}" class="form-control form-control-sm" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-clinic px-4">
+                            <i class="bi bi-save me-1"></i>Güncelle
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

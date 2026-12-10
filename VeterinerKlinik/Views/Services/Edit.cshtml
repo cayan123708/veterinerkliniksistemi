@@ -1,0 +1,50 @@
+@model ServiceViewModel
+@{
+    ViewData["Title"] = "Hizmet Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <h1 class="h5 fw-bold mb-0"><i class="bi bi-pencil-square text-success me-2"></i>Hizmet Düzenle</h1>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post" novalidate>
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-semibold"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DurationMinutes" class="form-label fw-semibold"></label>
+                        <input asp-for="DurationMinutes" type="number" min="5" max="480" class="form-control" />
+                        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Price" class="form-label fw-semibold"></label>
+                        <input asp-for="Price" type="text" inputmode="decimal" class="form-control" />
+                        <span asp-validation-for="Price" class="text-danger small"></span>
+                        <div class="form-text">Ücret veya süre değişikliği geçmiş randevuların kayıtlarını etkilemez.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-clinic px-4">
+                            <i class="bi bi-save me-1"></i>Güncelle
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

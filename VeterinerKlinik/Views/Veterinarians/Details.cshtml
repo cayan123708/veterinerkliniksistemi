@@ -1,0 +1,80 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = "Hekim Detayı";
+    var dayOrder = new (DayOfWeek Day, string Name)[]
+    {
+        (DayOfWeek.Monday, "Pazartesi"),
+        (DayOfWeek.Tuesday, "Salı"),
+        (DayOfWeek.Wednesday, "Çarşamba"),
+        (DayOfWeek.Thursday, "Perşembe"),
+        (DayOfWeek.Friday, "Cuma"),
+        (DayOfWeek.Saturday, "Cumartesi"),
+        (DayOfWeek.Sunday, "Pazar")
+    };
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h1 class="h5 fw-bold mb-0"><i class="bi bi-person-vcard text-success me-2"></i>@Model.FullName</h1>
+                <div class="d-flex gap-2">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-4">
+                    <dt class="col-sm-3 text-muted">Uzmanlık Alanı</dt>
+                    <dd class="col-sm-9 fw-semibold">@Model.Specialty</dd>
+
+                    <dt class="col-sm-3 text-muted">Sistem Hesabı</dt>
+                    <dd class="col-sm-9">@(Model.User?.Email ?? "Bağlı hesap yok")</dd>
+
+                    <dt class="col-sm-3 text-muted">Verdiği Hizmetler</dt>
+                    <dd class="col-sm-9">
+                        @foreach (var vs in Model.VeterinarianServices)
+                        {
+                            <span class="badge badge-clinic me-1 mb-1">@vs.Service.Name (@vs.Service.DurationMinutes dk)</span>
+                        }
+                    </dd>
+                </dl>
+
+                <h2 class="h6 fw-bold mb-3"><i class="bi bi-clock-history text-success me-2"></i>Haftalık Müsaitlik Takvimi</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Gün</th>
+                                <th>Durum</th>
+                                <th>Çalışma Saatleri</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in dayOrder)
+                            {
+                                var slot = Model.Availabilities.FirstOrDefault(a => a.DayOfWeek == d.Day);
+                                <tr>
+                                    <td class="fw-semibold">@d.Name</td>
+                                    <td>
+                                        @if (slot != null)
+                                        {
+                                            <span class="badge bg-success-subtle text-success">Müsait</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-muted">Çalışmıyor</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @(slot != null ? $"{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}" : "-")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
