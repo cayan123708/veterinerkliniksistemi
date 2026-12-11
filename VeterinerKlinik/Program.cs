@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
 using VeterinerKlinik.Models.Entities;
+using VeterinerKlinik.Services.Implementations;
+using VeterinerKlinik.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +34,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
 });
+
+// Ortak Servis Katmanı (DI)
+builder.Services.AddScoped<IPetService, PetService>();
 
 var app = builder.Build();
 
