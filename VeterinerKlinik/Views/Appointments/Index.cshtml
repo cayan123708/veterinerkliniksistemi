@@ -1,0 +1,126 @@
+@model IEnumerable<Appointment>
+@{
+    var isAdmin = User.IsInRole("Admin");
+    var isVet = User.IsInRole("Veteriner");
+    var isMember = User.IsInRole("Uye");
+
+    ViewData["Title"] = isAdmin
+        ? "Tüm Randevular"
+        : isVet ? "Hekim Randevularım" : "Randevularım";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">
+            <i class="bi bi-calendar-check text-success me-2"></i>@ViewData["Title"]
+        </h1>
+        <p class="text-muted small mb-0">
+            @(isAdmin
+                ? "Klinikteki tüm randevu kayıtlarını ve durumlarını görüntüleyin."
+                : isVet
+                    ? "Size atanmış hasta randevularını takip edin."
+                    : "Evcil hayvanlarınız için oluşturduğunuz tüm randevuları görüntüleyin.")
+        </p>
+    </div>
+
+    @if (isMember || isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-clinic">
+            <i class="bi bi-plus-circle me-1"></i>Yeni Randevu Al
+        </a>
+    }
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Tarih / Saat</th>
+                    <th>Evcil Hayvan</th>
+                    @if (isAdmin || isVet)
+                    {
+                        <th>Sahibi</th>
+                    }
+                    <th>Hizmet</th>
+                    <th>Hekim</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end pe-4">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="@(isAdmin || isVet ? 8 : 7)" class="text-center text-muted py-5">
+                            Henüz randevu kaydı bulunmuyor.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        var (badgeClass, statusText) = item.Status switch
+                        {
+                            AppointmentStatus.Onaylandi => ("bg-primary", "Onaylandı"),
+                            AppointmentStatus.Tamamlandi => ("bg-success", "Tamamlandı"),
+                            AppointmentStatus.Reddedildi => ("bg-danger", "Reddedildi"),
+                            AppointmentStatus.IptalEdildi => ("bg-secondary", "İptal Edildi"),
+                            _ => ("bg-warning text-dark", "Bekliyor")
+                        };
+
+                        <tr>
+                            <td class="ps-4 text-nowrap">
+                                <div class="fw-semibold">@item.StartTime.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted">@item.StartTime.ToString("HH:mm") - @item.EndTime.ToString("HH:mm") (@item.DurationMinutesSnapshot dk)</div>
+                            </td>
+                            <td>
+                                <span class="fw-semibold">@item.Pet.Name</span>
+                                <span class="text-muted d-block">@item.Pet.Species</span>
+                            </td>
+                            @if (isAdmin || isVet)
+                            {
+                                <td>@item.Pet.Owner.FullName</td>
+                            }
+                            <td>@item.Service.Name</td>
+                            <td>@item.Veterinarian.FullName</td>
+                            <td class="fw-semibold text-success text-nowrap">@item.PriceSnapshot.ToString("N2") ₺</td>
+                            <td><span class="badge @badgeClass">@statusText</span></td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm">
+                                    <i class="bi bi-eye"></i> Detay
+                                </a>
+
+                                @if ((isMember || isAdmin) &&
+                                     (item.Status == AppointmentStatus.Bekliyor || item.Status == AppointmentStatus.Onaylandi))
+                                {
+                                    <form asp-action="Cancel" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-outline-warning btn-sm">
+                                            <i class="bi bi-x-circle"></i> İptal
+                                        </button>
+                                    </form>
+                                }
+
+                                @if (isAdmin ||
+                                     (isMember && (item.Status == AppointmentStatus.Bekliyor
+                                                   || item.Status == AppointmentStatus.Reddedildi
+                                                   || item.Status == AppointmentStatus.IptalEdildi)))
+                                {
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Randevu kaydı kalıcı olarak silinsin mi?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Sil">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

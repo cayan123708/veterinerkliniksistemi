@@ -37,6 +37,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 // Ortak Servis Katmanı (DI)
 builder.Services.AddScoped<IPetService, PetService>();
+builder.Services.AddScoped<IVetService, VetService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
 var app = builder.Build();
 
