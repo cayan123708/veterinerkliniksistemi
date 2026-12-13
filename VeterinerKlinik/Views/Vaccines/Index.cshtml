@@ -1,0 +1,117 @@
+@model IEnumerable<VaccineRecord>
+@{
+    ViewData["Title"] = "Aşı Kayıtları";
+    var today = DateTime.Today;
+    var petFilterList = ViewBag.PetFilterList as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+    int? selectedPetId = ViewBag.SelectedPetId as int?;
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">
+            <i class="bi bi-eyedropper text-success me-2"></i>Aşı Kayıtları Yönetimi
+        </h1>
+        <p class="text-muted small mb-0">
+            Evcil hayvanlara uygulanan aşıları ve bir sonraki doz tarihlerini yönetin.
+        </p>
+    </div>
+    <a asp-action="Create" asp-route-petId="@selectedPetId" class="btn btn-clinic">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Aşı Kaydı Ekle
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body py-3">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-md-6 col-lg-5">
+                <label for="petIdFilter" class="form-label small fw-semibold mb-1">Evcil Hayvana Göre Filtrele</label>
+                <select id="petIdFilter" name="petId" class="form-select form-select-sm">
+                    <option value="">-- Tüm Evcil Hayvanlar --</option>
+                    @foreach (var pet in petFilterList)
+                    {
+                        <option value="@pet.Value" selected="@pet.Selected">@pet.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-clinic btn-sm">
+                    <i class="bi bi-funnel me-1"></i>Filtrele
+                </button>
+                @if (selectedPetId.HasValue)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Temizle</a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Evcil Hayvan</th>
+                    <th>Sahibi</th>
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Sonraki Doz</th>
+                    <th>Durum</th>
+                    <th>Notlar</th>
+                    <th class="text-end pe-4">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">Kayıtlı aşı bulunamadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-semibold">@item.Pet.Name</div>
+                                <div class="text-muted">@item.Pet.Species</div>
+                            </td>
+                            <td>@item.Pet.Owner.FullName</td>
+                            <td class="fw-semibold">@item.VaccineName</td>
+                            <td class="text-nowrap">@item.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                            <td class="text-nowrap">@(item.NextDueDate?.ToString("dd.MM.yyyy") ?? "-")</td>
+                            <td>
+                                @if (!item.NextDueDate.HasValue)
+                                {
+                                    <span class="badge bg-secondary-subtle text-dark">Tek Doz</span>
+                                }
+                                else if (item.NextDueDate.Value.Date < today)
+                                {
+                                    <span class="badge bg-danger">Gecikmiş</span>
+                                }
+                                else if (item.NextDueDate.Value.Date <= today.AddDays(30))
+                                {
+                                    <span class="badge bg-warning text-dark">Yaklaşıyor</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success-subtle text-success">Planlandı</span>
+                                }
+                            </td>
+                            <td class="text-muted">@(string.IsNullOrWhiteSpace(item.Notes) ? "-" : item.Notes)</td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-pencil"></i> Düzenle
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash"></i> Sil
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

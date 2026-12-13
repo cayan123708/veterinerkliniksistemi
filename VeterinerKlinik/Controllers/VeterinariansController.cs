@@ -216,6 +216,13 @@ namespace VeterinerKlinik.Controllers
             ValidateServicesAndAvailabilities(model);
 
             string? normalizedUserId = string.IsNullOrWhiteSpace(model.UserId) ? null : model.UserId;
+            bool resettingPassword = !string.IsNullOrWhiteSpace(model.ResetPassword);
+
+            if (resettingPassword && normalizedUserId == null)
+            {
+                ModelState.AddModelError(nameof(model.ResetPassword), "Şifre sıfırlayabilmek için hekime bağlı bir kullanıcı hesabı seçili olmalıdır.");
+            }
+
             if (normalizedUserId != null)
             {
                 bool userLinkedElsewhere = await _context.Veterinarians
@@ -241,6 +248,33 @@ namespace VeterinerKlinik.Controllers
             if (vet == null)
             {
                 return NotFound();
+            }
+
+            // Şifre sıfırlama istendiyse önce Identity üzerinden uygula
+            bool passwordWasReset = false;
+            if (resettingPassword && normalizedUserId != null)
+            {
+                var targetUser = await _userManager.FindByIdAsync(normalizedUserId);
+                if (targetUser == null)
+                {
+                    ModelState.AddModelError(nameof(model.UserId), "Seçilen kullanıcı hesabı bulunamadı.");
+                    await PopulateFormOptionsAsync(model, currentVetId: id);
+                    return View(model);
+                }
+
+                var resetToken = await _userManager.GeneratePasswordResetTokenAsync(targetUser);
+                var resetResult = await _userManager.ResetPasswordAsync(targetUser, resetToken, model.ResetPassword!.Trim());
+                if (!resetResult.Succeeded)
+                {
+                    foreach (var err in resetResult.Errors)
+                    {
+                        ModelState.AddModelError(nameof(model.ResetPassword), err.Description);
+                    }
+                    await PopulateFormOptionsAsync(model, currentVetId: id);
+                    return View(model);
+                }
+
+                passwordWasReset = true;
             }
 
             vet.FullName = model.FullName.Trim();
@@ -273,7 +307,10 @@ namespace VeterinerKlinik.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"\"{vet.FullName}\" bilgileri güncellendi.";
+            TempData["SuccessMessage"] = passwordWasReset
+                ? $"\"{vet.FullName}\" bilgileri güncellendi ve bağlı hesabın şifresi sıfırlandı."
+                : $"\"{vet.FullName}\" bilgileri güncellendi.";
+
             return RedirectToAction(nameof(Index));
         }
 

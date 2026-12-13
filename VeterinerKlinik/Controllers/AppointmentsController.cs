@@ -123,6 +123,113 @@ namespace VeterinerKlinik.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Veteriner")]
+        public async Task<IActionResult> Approve(int id, string? returnTo = null)
+        {
+            var result = await _appointmentService.ApproveAppointmentAsync(id, CurrentUserId, IsAdmin, IsVet);
+            if (!result.Succeeded)
+            {
+                if (result.ErrorType == ServiceErrorType.Forbidden) return Forbid();
+                if (result.ErrorType == ServiceErrorType.NotFound) return NotFound();
+
+                TempData["ErrorMessage"] = result.ErrorMessage;
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Randevu onaylandı.";
+            }
+
+            return returnTo == "Details"
+                ? RedirectToAction(nameof(Details), new { id })
+                : RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Veteriner")]
+        public async Task<IActionResult> Reject(int id, string? returnTo = null)
+        {
+            var result = await _appointmentService.RejectAppointmentAsync(id, CurrentUserId, IsAdmin, IsVet);
+            if (!result.Succeeded)
+            {
+                if (result.ErrorType == ServiceErrorType.Forbidden) return Forbid();
+                if (result.ErrorType == ServiceErrorType.NotFound) return NotFound();
+
+                TempData["ErrorMessage"] = result.ErrorMessage;
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Randevu reddedildi.";
+            }
+
+            return returnTo == "Details"
+                ? RedirectToAction(nameof(Details), new { id })
+                : RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Veteriner")]
+        public async Task<IActionResult> Complete(int id, string? examinationNotes = null, string? returnTo = null)
+        {
+            var result = await _appointmentService.CompleteAppointmentAsync(id, examinationNotes, CurrentUserId, IsAdmin, IsVet);
+            if (!result.Succeeded)
+            {
+                if (result.ErrorType == ServiceErrorType.Forbidden) return Forbid();
+                if (result.ErrorType == ServiceErrorType.NotFound) return NotFound();
+
+                TempData["ErrorMessage"] = result.ErrorMessage;
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Randevu tamamlandı olarak işaretlendi.";
+            }
+
+            return returnTo == "Details"
+                ? RedirectToAction(nameof(Details), new { id })
+                : RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Veteriner")]
+        public async Task<IActionResult> SaveExaminationNotes(ExaminationNoteViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                var firstError = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage)
+                    .FirstOrDefault();
+
+                TempData["ErrorMessage"] = firstError ?? "Muayene notu geçersiz.";
+                return RedirectToAction(nameof(Details), new { id = model.AppointmentId });
+            }
+
+            var result = await _appointmentService.UpdateExaminationNotesAsync(
+                model.AppointmentId,
+                model.ExaminationNotes,
+                CurrentUserId,
+                IsAdmin,
+                IsVet);
+
+            if (!result.Succeeded)
+            {
+                if (result.ErrorType == ServiceErrorType.Forbidden) return Forbid();
+                if (result.ErrorType == ServiceErrorType.NotFound) return NotFound();
+
+                TempData["ErrorMessage"] = result.ErrorMessage;
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Muayene notu kaydedildi.";
+            }
+
+            return RedirectToAction(nameof(Details), new { id = model.AppointmentId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Roles = "Uye,Admin")]
         public async Task<IActionResult> Cancel(int id)
         {

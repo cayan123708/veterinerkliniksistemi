@@ -27,12 +27,20 @@
                         </div>
                     </div>
 
-                    <div class="mb-4">
-                        <label asp-for="UserId" class="form-label fw-semibold"></label>
-                        <select asp-for="UserId" asp-items="Model.AvailableUsers" class="form-select">
-                            <option value="">-- Bağlı kullanıcı hesabı yok --</option>
-                        </select>
-                        <span asp-validation-for="UserId" class="text-danger small"></span>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-7">
+                            <label asp-for="UserId" class="form-label fw-semibold"></label>
+                            <select asp-for="UserId" asp-items="Model.AvailableUsers" class="form-select">
+                                <option value="">-- Bağlı kullanıcı hesabı yok --</option>
+                            </select>
+                            <span asp-validation-for="UserId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="ResetPassword" class="form-label fw-semibold"></label>
+                            <input asp-for="ResetPassword" class="form-control" placeholder="Değiştirmek istemiyorsanız boş bırakın" autocomplete="new-password" />
+                            <span asp-validation-for="ResetPassword" class="text-danger small"></span>
+                            <div class="form-text">En az 3 karakter. Yalnızca bağlı hesabı olan hekimler için geçerlidir.</div>
+                        </div>
                     </div>
 
                     <div class="mb-4">

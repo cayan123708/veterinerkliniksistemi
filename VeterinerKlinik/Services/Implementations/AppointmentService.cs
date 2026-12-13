@@ -80,7 +80,6 @@ namespace VeterinerKlinik.Services.Implementations
             string userId,
             bool isAdmin)
         {
-            // Saniye ve milisaniye kısmını temizle
             var normalizedStart = new DateTime(
                 startTime.Year, startTime.Month, startTime.Day,
                 startTime.Hour, startTime.Minute, 0);
@@ -92,7 +91,6 @@ namespace VeterinerKlinik.Services.Implementations
                     ServiceErrorType.Validation);
             }
 
-            // 1. Evcil hayvan ve sahiplik (IDOR) doğrulaması
             var pet = await _context.Pets.FirstOrDefaultAsync(p => p.Id == petId);
             if (pet == null)
             {
@@ -106,14 +104,12 @@ namespace VeterinerKlinik.Services.Implementations
                     ServiceErrorType.Forbidden);
             }
 
-            // 2. Hizmet doğrulaması
             var service = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId);
             if (service == null)
             {
                 return ServiceResult<Appointment>.Fail("Seçilen hizmet bulunamadı.", ServiceErrorType.NotFound);
             }
 
-            // 3. Veteriner hekim ve hizmet yetkinliği doğrulaması
             var vet = await _context.Veterinarians
                 .Include(v => v.VeterinarianServices)
                 .Include(v => v.Availabilities)
@@ -132,7 +128,6 @@ namespace VeterinerKlinik.Services.Implementations
                     ServiceErrorType.Validation);
             }
 
-            // 4. Hizmet süresi dahil bitiş saati hesabı ve hekim müsaitlik aralığı kontrolü
             var normalizedEnd = normalizedStart.AddMinutes(service.DurationMinutes);
             if (normalizedEnd.Date != normalizedStart.Date)
             {
@@ -170,7 +165,6 @@ namespace VeterinerKlinik.Services.Implementations
                     ServiceErrorType.Conflict);
             }
 
-            // 5. Veteriner çakışma kontrolü (Reddedildi ve İptal Edildi hariç tüm randevular)
             var vetConflict = await _context.Appointments
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a =>
@@ -188,7 +182,6 @@ namespace VeterinerKlinik.Services.Implementations
                     ServiceErrorType.Conflict);
             }
 
-            // 6. Aynı evcil hayvanın eşzamanlı randevu kontrolü
             var petConflict = await _context.Appointments
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a =>
@@ -205,7 +198,6 @@ namespace VeterinerKlinik.Services.Implementations
                     ServiceErrorType.Conflict);
             }
 
-            // 7. Randevu kaydı (süre ve ücret anlık snapshot olarak saklanır)
             var appointment = new Appointment
             {
                 PetId = pet.Id,
@@ -229,6 +221,108 @@ namespace VeterinerKlinik.Services.Implementations
                 .FirstAsync(a => a.Id == appointment.Id);
 
             return ServiceResult<Appointment>.Ok(created);
+        }
+
+        public async Task<ServiceResult> ApproveAppointmentAsync(int appointmentId, string userId, bool isAdmin, bool isVet)
+        {
+            var check = await GetManageableAppointmentAsync(appointmentId, userId, isAdmin, isVet);
+            if (!check.Succeeded)
+            {
+                return check;
+            }
+
+            var appointment = check.Data!;
+            if (appointment.Status != AppointmentStatus.Bekliyor)
+            {
+                return ServiceResult.Fail("Yalnızca 'Bekliyor' durumundaki randevular onaylanabilir.", ServiceErrorType.Validation);
+            }
+
+            appointment.Status = AppointmentStatus.Onaylandi;
+            await _context.SaveChangesAsync();
+            return ServiceResult.Ok();
+        }
+
+        public async Task<ServiceResult> RejectAppointmentAsync(int appointmentId, string userId, bool isAdmin, bool isVet)
+        {
+            var check = await GetManageableAppointmentAsync(appointmentId, userId, isAdmin, isVet);
+            if (!check.Succeeded)
+            {
+                return check;
+            }
+
+            var appointment = check.Data!;
+            if (appointment.Status != AppointmentStatus.Bekliyor)
+            {
+                return ServiceResult.Fail("Yalnızca 'Bekliyor' durumundaki randevular reddedilebilir.", ServiceErrorType.Validation);
+            }
+
+            appointment.Status = AppointmentStatus.Reddedildi;
+            await _context.SaveChangesAsync();
+            return ServiceResult.Ok();
+        }
+
+        public async Task<ServiceResult> CompleteAppointmentAsync(
+            int appointmentId,
+            string? examinationNotes,
+            string userId,
+            bool isAdmin,
+            bool isVet)
+        {
+            var check = await GetManageableAppointmentAsync(appointmentId, userId, isAdmin, isVet);
+            if (!check.Succeeded)
+            {
+                return check;
+            }
+
+            var appointment = check.Data!;
+            if (appointment.Status != AppointmentStatus.Onaylandi)
+            {
+                return ServiceResult.Fail("Yalnızca 'Onaylandı' durumundaki randevular tamamlanabilir.", ServiceErrorType.Validation);
+            }
+
+            if (!string.IsNullOrWhiteSpace(examinationNotes))
+            {
+                var trimmed = examinationNotes.Trim();
+                if (trimmed.Length > 1000)
+                {
+                    return ServiceResult.Fail("Muayene notu en fazla 1000 karakter olabilir.", ServiceErrorType.Validation);
+                }
+                appointment.ExaminationNotes = trimmed;
+            }
+
+            appointment.Status = AppointmentStatus.Tamamlandi;
+            await _context.SaveChangesAsync();
+            return ServiceResult.Ok();
+        }
+
+        public async Task<ServiceResult> UpdateExaminationNotesAsync(
+            int appointmentId,
+            string examinationNotes,
+            string userId,
+            bool isAdmin,
+            bool isVet)
+        {
+            var check = await GetManageableAppointmentAsync(appointmentId, userId, isAdmin, isVet);
+            if (!check.Succeeded)
+            {
+                return check;
+            }
+
+            var appointment = check.Data!;
+            if (appointment.Status != AppointmentStatus.Tamamlandi)
+            {
+                return ServiceResult.Fail("Muayene notu yalnızca 'Tamamlandı' durumundaki randevulara girilebilir.", ServiceErrorType.Validation);
+            }
+
+            var trimmed = examinationNotes?.Trim() ?? string.Empty;
+            if (trimmed.Length < 5 || trimmed.Length > 1000)
+            {
+                return ServiceResult.Fail("Muayene notu 5 ile 1000 karakter arasında olmalıdır.", ServiceErrorType.Validation);
+            }
+
+            appointment.ExaminationNotes = trimmed;
+            await _context.SaveChangesAsync();
+            return ServiceResult.Ok();
         }
 
         public async Task<ServiceResult> CancelAppointmentAsync(int appointmentId, string userId, bool isAdmin)
@@ -290,6 +384,32 @@ namespace VeterinerKlinik.Services.Implementations
             await _context.SaveChangesAsync();
 
             return ServiceResult.Ok();
+        }
+
+        private async Task<ServiceResult<Appointment>> GetManageableAppointmentAsync(
+            int appointmentId,
+            string userId,
+            bool isAdmin,
+            bool isVet)
+        {
+            var appointment = await _context.Appointments
+                .Include(a => a.Veterinarian)
+                .FirstOrDefaultAsync(a => a.Id == appointmentId);
+
+            if (appointment == null)
+            {
+                return ServiceResult<Appointment>.Fail("Randevu kaydı bulunamadı.", ServiceErrorType.NotFound);
+            }
+
+            bool canManage = isAdmin || (isVet && appointment.Veterinarian.UserId == userId);
+            if (!canManage)
+            {
+                return ServiceResult<Appointment>.Fail(
+                    "Bu randevu üzerinde işlem yapma yetkiniz yok.",
+                    ServiceErrorType.Forbidden);
+            }
+
+            return ServiceResult<Appointment>.Ok(appointment);
         }
 
         private static string GetTurkishDayName(DayOfWeek day) => day switch

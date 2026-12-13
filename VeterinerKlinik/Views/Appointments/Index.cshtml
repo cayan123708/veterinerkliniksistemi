@@ -3,6 +3,7 @@
     var isAdmin = User.IsInRole("Admin");
     var isVet = User.IsInRole("Veteriner");
     var isMember = User.IsInRole("Uye");
+    var canManageStatus = isAdmin || isVet;
 
     ViewData["Title"] = isAdmin
         ? "Tüm Randevular"
@@ -16,9 +17,9 @@
         </h1>
         <p class="text-muted small mb-0">
             @(isAdmin
-                ? "Klinikteki tüm randevu kayıtlarını ve durumlarını görüntüleyin."
+                ? "Klinikteki tüm randevuları onaylayabilir, reddedebilir, tamamlayabilir ve muayene notlarını yönetebilirsiniz."
                 : isVet
-                    ? "Size atanmış hasta randevularını takip edin."
+                    ? "Size gelen randevuları onaylayın, reddedin, tamamlayın ve muayene notu girin."
                     : "Evcil hayvanlarınız için oluşturduğunuz tüm randevuları görüntüleyin.")
         </p>
     </div>
@@ -38,7 +39,7 @@
                 <tr>
                     <th class="ps-4">Tarih / Saat</th>
                     <th>Evcil Hayvan</th>
-                    @if (isAdmin || isVet)
+                    @if (canManageStatus)
                     {
                         <th>Sahibi</th>
                     }
@@ -53,7 +54,7 @@
                 @if (!Model.Any())
                 {
                     <tr>
-                        <td colspan="@(isAdmin || isVet ? 8 : 7)" class="text-center text-muted py-5">
+                        <td colspan="@(canManageStatus ? 8 : 7)" class="text-center text-muted py-5">
                             Henüz randevu kaydı bulunmuyor.
                         </td>
                     </tr>
@@ -80,17 +81,49 @@
                                 <span class="fw-semibold">@item.Pet.Name</span>
                                 <span class="text-muted d-block">@item.Pet.Species</span>
                             </td>
-                            @if (isAdmin || isVet)
+                            @if (canManageStatus)
                             {
                                 <td>@item.Pet.Owner.FullName</td>
                             }
                             <td>@item.Service.Name</td>
                             <td>@item.Veterinarian.FullName</td>
                             <td class="fw-semibold text-success text-nowrap">@item.PriceSnapshot.ToString("N2") ₺</td>
-                            <td><span class="badge @badgeClass">@statusText</span></td>
+                            <td>
+                                <span class="badge @badgeClass">@statusText</span>
+                                @if (!string.IsNullOrWhiteSpace(item.ExaminationNotes))
+                                {
+                                    <span class="badge bg-info-subtle text-dark ms-1" title="Muayene notu girilmiş">
+                                        <i class="bi bi-journal-text"></i>
+                                    </span>
+                                }
+                            </td>
                             <td class="text-end pe-4 text-nowrap">
+                                @if (canManageStatus && item.Status == AppointmentStatus.Bekliyor)
+                                {
+                                    <form asp-action="Approve" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-success btn-sm" title="Onayla">
+                                            <i class="bi bi-check-lg"></i> Onayla
+                                        </button>
+                                    </form>
+                                    <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu randevuyu reddetmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Reddet">
+                                            <i class="bi bi-x-lg"></i> Reddet
+                                        </button>
+                                    </form>
+                                }
+
+                                @if (canManageStatus && item.Status == AppointmentStatus.Onaylandi)
+                                {
+                                    <form asp-action="Complete" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-outline-success btn-sm" title="Tamamlandı olarak işaretle">
+                                            <i class="bi bi-check2-all"></i> Tamamla
+                                        </button>
+                                    </form>
+                                }
+
                                 <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm">
-                                    <i class="bi bi-eye"></i> Detay
+                                    <i class="bi bi-eye"></i> @(canManageStatus && item.Status == AppointmentStatus.Tamamlandi ? "Not / Detay" : "Detay")
                                 </a>
 
                                 @if ((isMember || isAdmin) &&

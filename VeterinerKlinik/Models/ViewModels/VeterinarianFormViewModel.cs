@@ -29,6 +29,11 @@ namespace VeterinerKlinik.Models.ViewModels
         [Display(Name = "Yeni Hesap Şifresi")]
         public string? NewUserPassword { get; set; }
 
+        [StringLength(100, MinimumLength = 3, ErrorMessage = "Yeni şifre en az 3 karakter olmalıdır.")]
+        [DataType(DataType.Password)]
+        [Display(Name = "Şifre Sıfırla (Opsiyonel)")]
+        public string? ResetPassword { get; set; }
+
         public List<int> SelectedServiceIds { get; set; } = new();
 
         public List<DayAvailabilityInput> Availabilities { get; set; } = new();

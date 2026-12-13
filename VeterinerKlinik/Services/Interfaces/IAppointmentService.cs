@@ -13,6 +13,10 @@ namespace VeterinerKlinik.Services.Interfaces
             DateTime startTime,
             string userId,
             bool isAdmin);
+        Task<ServiceResult> ApproveAppointmentAsync(int appointmentId, string userId, bool isAdmin, bool isVet);
+        Task<ServiceResult> RejectAppointmentAsync(int appointmentId, string userId, bool isAdmin, bool isVet);
+        Task<ServiceResult> CompleteAppointmentAsync(int appointmentId, string? examinationNotes, string userId, bool isAdmin, bool isVet);
+        Task<ServiceResult> UpdateExaminationNotesAsync(int appointmentId, string examinationNotes, string userId, bool isAdmin, bool isVet);
         Task<ServiceResult> CancelAppointmentAsync(int appointmentId, string userId, bool isAdmin);
         Task<ServiceResult> DeleteAppointmentAsync(int appointmentId, string userId, bool isAdmin);
     }
