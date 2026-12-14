@@ -1,0 +1,248 @@
+@{
+    ViewData["Title"] = "Raporlar & Ciro";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">
+            <i class="bi bi-bar-chart-line-fill text-success me-2"></i>Hizmet Bazlı Randevu ve Ciro Raporu
+        </h1>
+        <p class="text-muted small mb-0">
+            Bu ekran <code>GET /api/reports/services</code> REST API ucunu jQuery/AJAX ile tüketir.
+        </p>
+    </div>
+    <button type="button" id="btnRefresh" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-clockwise me-1"></i>Verileri Yenile
+    </button>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body py-3">
+        <form id="reportFilterForm" class="row g-3 align-items-end">
+            <div class="col-md-4 col-lg-3">
+                <label for="startDateInput" class="form-label small fw-semibold mb-1">Başlangıç Tarihi</label>
+                <input type="date" id="startDateInput" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4 col-lg-3">
+                <label for="endDateInput" class="form-label small fw-semibold mb-1">Bitiş Tarihi</label>
+                <input type="date" id="endDateInput" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4 col-lg-6 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-clinic btn-sm">
+                    <i class="bi bi-funnel me-1"></i>Filtrele
+                </button>
+                <button type="button" id="btnThisMonth" class="btn btn-outline-success btn-sm">Bu Ay</button>
+                <button type="button" id="btnClearFilter" class="btn btn-outline-secondary btn-sm">Tüm Zamanlar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="reportErrorBox" class="alert alert-danger d-none small shadow-sm" role="alert"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Toplam Randevu</div>
+                <div class="h3 fw-bold mb-0" id="kpiTotalAppointments">-</div>
+                <div class="small text-muted mt-1">Aktif: <span id="kpiActiveAppointments">0</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Tamamlanan Muayene</div>
+                <div class="h3 fw-bold text-success mb-0" id="kpiCompletedAppointments">-</div>
+                <div class="small text-muted mt-1">Durumu "Tamamlandı" olanlar</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Gerçekleşen Ciro</div>
+                <div class="h3 fw-bold text-success mb-0" id="kpiCompletedRevenue">-</div>
+                <div class="small text-muted mt-1">Tamamlanan randevular toplamı</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Toplam Aktif Ciro</div>
+                <div class="h3 fw-bold text-primary mb-0" id="kpiActiveRevenue">-</div>
+                <div class="small text-muted mt-1">İptal ve reddedilenler hariç</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">
+            <i class="bi bi-table text-success me-2"></i>Hizmet Türüne Göre Dağılım (LINQ GroupBy)
+        </h2>
+        <span id="reportRangeBadge" class="badge badge-clinic">Tüm Zamanlar</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Hizmet Adı</th>
+                    <th class="text-center">Toplam</th>
+                    <th class="text-center">Aktif</th>
+                    <th class="text-center">Tamamlanan</th>
+                    <th class="text-center">İptal / Red</th>
+                    <th class="text-end">Gerçekleşen Ciro</th>
+                    <th class="text-end">Aktif Ciro</th>
+                    <th class="pe-4" style="min-width: 150px;">Ciro Payı</th>
+                </tr>
+            </thead>
+            <tbody id="reportTableBody">
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        <span class="spinner-border spinner-border-sm me-2"></span>Rapor verileri yükleniyor...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            const currencyFormatter = new Intl.NumberFormat('tr-TR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            function formatMoney(value) {
+                return currencyFormatter.format(value || 0) + ' ₺';
+            }
+
+            function showError(message) {
+                $('#reportErrorBox').text(message).removeClass('d-none');
+            }
+
+            function clearError() {
+                $('#reportErrorBox').addClass('d-none').text('');
+            }
+
+            function loadReport() {
+                clearError();
+
+                const startDate = $('#startDateInput').val();
+                const endDate = $('#endDateInput').val();
+                const params = {};
+
+                if (startDate) params.startDate = startDate;
+                if (endDate) params.endDate = endDate;
+
+                $('#reportTableBody').html(
+                    '<tr><td colspan="8" class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Rapor verileri yükleniyor...</td></tr>'
+                );
+
+                $.ajax({
+                    url: '/api/reports/services',
+                    method: 'GET',
+                    data: params,
+                    dataType: 'json',
+                    success: function (data) {
+                        $('#kpiTotalAppointments').text(data.grandTotalAppointments);
+                        $('#kpiActiveAppointments').text(data.grandTotalActiveAppointments);
+                        $('#kpiCompletedAppointments').text(data.grandTotalCompletedAppointments);
+                        $('#kpiCompletedRevenue').text(formatMoney(data.grandTotalCompletedRevenue));
+                        $('#kpiActiveRevenue').text(formatMoney(data.grandTotalActiveRevenue));
+
+                        if (data.startDate || data.endDate) {
+                            $('#reportRangeBadge').text((data.startDate || 'Başlangıç') + ' — ' + (data.endDate || 'Bugün'));
+                        } else {
+                            $('#reportRangeBadge').text('Tüm Zamanlar');
+                        }
+
+                        const $tbody = $('#reportTableBody').empty();
+                        if (!data.services || data.services.length === 0) {
+                            $tbody.append(
+                                '<tr><td colspan="8" class="text-center text-muted py-4">Seçilen tarih aralığında randevu kaydı bulunamadı.</td></tr>'
+                            );
+                            return;
+                        }
+
+                        const grandActiveRev = data.grandTotalActiveRevenue || 0;
+
+                        data.services.forEach(function (item) {
+                            const sharePercent = grandActiveRev > 0
+                                ? Math.round((item.activeRevenue / grandActiveRev) * 100)
+                                : 0;
+
+                            const $row = $('<tr>');
+                            $row.append($('<td class="ps-4 fw-semibold">').text(item.serviceName));
+                            $row.append($('<td class="text-center">').text(item.totalAppointments));
+                            $row.append($('<td class="text-center">').append($('<span class="badge bg-primary-subtle text-primary">').text(item.activeAppointments)));
+                            $row.append($('<td class="text-center">').append($('<span class="badge bg-success-subtle text-success">').text(item.completedAppointments)));
+                            $row.append($('<td class="text-center">').append($('<span class="badge bg-secondary-subtle text-dark">').text(item.cancelledOrRejectedAppointments)));
+                            $row.append($('<td class="text-end fw-semibold text-success text-nowrap">').text(formatMoney(item.completedRevenue)));
+                            $row.append($('<td class="text-end fw-semibold text-nowrap">').text(formatMoney(item.activeRevenue)));
+
+                            const $progressCell = $('<td class="pe-4">');
+                            const $barWrap = $('<div class="d-flex align-items-center gap-2">');
+                            const $progress = $('<div class="progress flex-grow-1" style="height: 8px;">').append(
+                                $('<div class="progress-bar bg-success" role="progressbar">')
+                                    .css('width', sharePercent + '%')
+                                    .attr('aria-valuenow', sharePercent)
+                            );
+                            $barWrap.append($progress).append($('<span class="text-muted small">').text('%' + sharePercent));
+                            $progressCell.append($barWrap);
+
+                            $row.append($progressCell);
+                            $tbody.append($row);
+                        });
+                    },
+                    error: function (xhr) {
+                        let msg = 'Rapor yüklenirken bir hata oluştu.';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            msg = xhr.responseJSON.message;
+                        } else if (xhr.status === 401) {
+                            msg = 'Oturum süreniz dolmuş. Lütfen tekrar giriş yapın.';
+                        } else if (xhr.status === 403) {
+                            msg = 'Bu raporu görüntülemek için Admin yetkisi gereklidir.';
+                        }
+
+                        showError(msg);
+                        $('#reportTableBody').html(
+                            '<tr><td colspan="8" class="text-center text-danger py-4">Veriler alınamadı.</td></tr>'
+                        );
+                    }
+                });
+            }
+
+            $('#reportFilterForm').on('submit', function (e) {
+                e.preventDefault();
+                loadReport();
+            });
+
+            $('#btnRefresh').on('click', loadReport);
+
+            $('#btnThisMonth').on('click', function () {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const lastDay = String(new Date(year, now.getMonth() + 1, 0).getDate()).padStart(2, '0');
+                $('#startDateInput').val(`${year}-${month}-01`);
+                $('#endDateInput').val(`${year}-${month}-${lastDay}`);
+                loadReport();
+            });
+
+            $('#btnClearFilter').on('click', function () {
+                $('#startDateInput').val('');
+                $('#endDateInput').val('');
+                loadReport();
+            });
+
+            loadReport();
+        });
+    </script>
+}

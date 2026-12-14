@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:5005
+
+### 1. Tüm Veteriner Hekimleri Listele (200 OK)
+GET {{baseUrl}}/api/veterinarians
+Accept: application/json
+
+### 2. Belirli Hizmet ve Tarihte Uygun Hekimleri ve Boş Saatleri Getir (200 OK)
+GET {{baseUrl}}/api/veterinarians/available?serviceId=1&date=2026-12-21
+Accept: application/json
+
+### 3. Geçersiz Tarih Formatı Testi (400 Bad Request)
+GET {{baseUrl}}/api/veterinarians/available?serviceId=1&date=21-12-2026
+Accept: application/json
+
+### 4. Olmayan Hizmet ID Testi (404 Not Found)
+GET {{baseUrl}}/api/veterinarians/available?serviceId=999&date=2026-12-21
+Accept: application/json
+
+### 5. Oturumsuz Aşı Takvimi İsteği (401 Unauthorized)
+GET {{baseUrl}}/api/pets/1/vaccines
+Accept: application/json
+
+### 6. Oturumsuz Rapor İsteği (401 Unauthorized)
+GET {{baseUrl}}/api/reports/services
+Accept: application/json
