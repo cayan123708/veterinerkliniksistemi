@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Mcp;
 using VeterinerKlinik.Models.Entities;
 using VeterinerKlinik.Services.Implementations;
 using VeterinerKlinik.Services.Interfaces;
@@ -9,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -60,12 +63,42 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// MCP ucu (/mcp) için Bearer API Key doğrulama şeması ve politikası
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpApiKeyAuthenticationHandler>(
+        McpApiKeyAuthenticationHandler.SchemeName,
+        _ => { });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("McpPolicy", policy =>
+    {
+        policy.AddAuthenticationSchemes(McpApiKeyAuthenticationHandler.SchemeName);
+        policy.RequireAuthenticatedUser();
+    });
+
+// MCP Inspector tarayıcı istemcisi için CORS yapılandırması
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("McpCors", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .WithExposedHeaders("Mcp-Session-Id");
+    });
+});
+
 // Ortak Servis Katmanı (DI)
 builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IVetService, VetService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IVaccineService, VaccineService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+
+// MCP Sunucusu (Streamable HTTP + Assembly içindeki [McpServerToolType] araçları)
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 
 var app = builder.Build();
 
@@ -85,10 +118,17 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseCors();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Yetkilendirmeli MCP Sunucu Ucu
+app.MapMcp("/mcp")
+    .RequireAuthorization("McpPolicy")
+    .RequireCors("McpCors");
 
 app.MapControllerRoute(
     name: "default",
